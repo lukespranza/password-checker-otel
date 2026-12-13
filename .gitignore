@@ -1,0 +1,3 @@
+05-grafana-secret.yaml
+*.secret.yaml
+.DS_Store

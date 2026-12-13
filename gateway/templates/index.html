@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Password Checker</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 480px; margin: 3rem auto; padding: 0 1rem; }
+  input { width: 100%; padding: .6rem; font-size: 1rem; box-sizing: border-box; }
+  button { margin-top: .75rem; padding: .6rem 1.2rem; font-size: 1rem; }
+  #result { margin-top: 1.5rem; line-height: 1.7; }
+  .bad { color: #b00020; } .ok { color: #1b7f3b; } .warn { color: #8a6d00; }
+  small { color: #666; }
+</style>
+</head>
+<body>
+<h1>Password Checker</h1>
+<p><small>Demo only. Enter fake test passwords, not real ones. This page uses plain HTTP.</small></p>
+<form id="form">
+  <input id="pw" type="password" autocomplete="off" placeholder="Enter a test password">
+  <button type="submit">Check</button>
+</form>
+<div id="result"></div>
+<script>
+const form = document.getElementById("form");
+const out = document.getElementById("result");
+
+function line(text, cls) {
+  const d = document.createElement("div");
+  d.textContent = text;
+  if (cls) d.className = cls;
+  out.appendChild(d);
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  out.textContent = "";
+  const password = document.getElementById("pw").value;
+  try {
+    const resp = await fetch("/check", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({password})
+    });
+    const data = await resp.json();
+    if (!resp.ok) { line(data.error || "Request failed", "bad"); return; }
+    if (data.strength) {
+      line("Strength: " + data.strength.label + " (" + data.strength.score + "/4)",
+           data.strength.score >= 3 ? "ok" : "bad");
+      line("Estimated crack time: " + data.strength.crack_time);
+    } else {
+      line("Strength check unavailable", "warn");
+    }
+    if (data.breached === true) line("Found in the breached password list", "bad");
+    else if (data.breached === false) line("Not found in the breached password list", "ok");
+    else line("Breach check unavailable", "warn");
+  } catch (err) {
+    line("Could not reach the server", "bad");
+  }
+});
+</script>
+</body>
+</html>
